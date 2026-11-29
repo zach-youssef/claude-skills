@@ -181,6 +181,38 @@ expect "gpu holder with a role" 0 L gpu claim "a-one review"
 [ "$(holder)" = "a-one review" ] && pass "holder with a space" || fail "spaced holder: $(holder)"
 printf '# x\n\n## Other\n' >"$f"
 expect "gpu without the heading fails" 1 L gpu show
+expect "gpu holder can't contain a paren" 1 L gpu claim "x (y)"
+expect "gpu holder can't contain a colon" 1 L gpu claim "x: y"
+
+# gpu slots, one line per machine
+cat >"$f" <<'LEDGER'
+# Supervisor ledger
+
+| id | repo | branch | worktree | agent | stage | commit | CI | next action |
+|---|---|---|---|---|---|---|---|---|
+| a-one | a | one | — | — | planned | — | — | — |
+
+## GPU slot
+- Mac: Holder: none (released 2026-11-29).
+- TheaterPC (RTX 3080): Holder: b-two (phase 1. no limit). Queue: c-three
+
+## Task graph
+LEDGER
+mholder() { python3 "$ledger" -f "$f" gpu --machine "$1" show; }
+expect "gpu show with several slots needs --machine" 1 L gpu show
+[ "$(mholder mac)" = none ] && pass "holder ends at ' ('" || fail "mac holder: $(mholder mac)"
+[ "$(mholder TheaterPC)" = b-two ] && pass "machine matches its label's first word, any case" || fail "pc holder: $(mholder TheaterPC)"
+snapshot
+expect "gpu claim with several slots needs --machine" 1 L gpu claim a-one
+unchanged "unaddressed claim"
+expect "gpu claim of an unknown machine fails" 1 L gpu --machine vax claim a-one
+expect "gpu claim of a held machine fails with 2" 2 L gpu --machine theaterpc claim a-one
+unchanged "refused machine claim"
+expect "gpu claim of a free machine" 0 L gpu --machine mac claim a-one
+grep -qxF -- "- Mac: Holder: a-one (released 2026-11-29)." "$f" && pass "machine claim keeps the label and the rest" || fail "mac line: $(grep 'Mac:' "$f")"
+grep -qxF -- "- TheaterPC (RTX 3080): Holder: b-two (phase 1. no limit). Queue: c-three" "$f" && pass "machine claim leaves the other slot alone" || fail "pc line changed"
+expect "gpu release of a machine" 0 L gpu --machine theaterpc release b-two
+grep -qxF -- "- TheaterPC (RTX 3080): Holder: none (phase 1. no limit). Queue: c-three" "$f" && pass "machine release keeps the rest" || fail "pc line: $(grep 'TheaterPC' "$f")"
 
 # optional: round-trip a copy of a real ledger
 if [ $# -ge 1 ]; then

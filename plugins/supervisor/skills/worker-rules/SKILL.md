@@ -73,8 +73,9 @@ the review is clean.
   finish.
 - **GPU slot:** before a GPU run on the Mac (MoltenVK tests, Dawn on Metal, Firefox pages) or a
   push to a repo whose pre-push hook runs GPU tests (zgal, ppu), claim the slot:
-  `gpuslot(){ python3 ~/.claude/skills/orchestrate/ledger.py gpu "$@"; }` (a shell function,
-  since zsh doesn't word-split a variable), then `gpuslot claim <task id> || exit` (exit 2 means
+  `gpuslot(){ python3 ~/.claude/skills/orchestrate/ledger.py gpu --machine mac "$@"; }` (a shell
+  function, since zsh doesn't word-split a variable; the Mac's slot, since TheaterPC's is
+  granted by the supervisor in your brief), then `gpuslot claim <task id> || exit` (exit 2 means
   someone else holds it: wait and retry, never run without it) and `gpuslot release <task id>`
   when done. CPU-only checks (Racket, Vitest, lavapipe in CI) don't need it. When the brief
   says the supervisor holds the slot for you, run under that grant and don't claim or release

@@ -189,16 +189,19 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
   ledger.py set <id> stage="review 1" commit=<sha> next-action="…"
   ledger.py show <id>
   ledger.py delete <id>
-  ledger.py gpu show                 # prints the holder, or none
-  ledger.py gpu claim <holder>       # exit 2 if someone else holds it
-  ledger.py gpu release <holder>     # exit 2 if someone else holds it
+  ledger.py gpu --machine mac show              # prints the holder, or none
+  ledger.py gpu --machine mac claim <holder>    # exit 2 if someone else holds it
+  ledger.py gpu --machine theaterpc release <holder>  # exit 2 if someone else holds it
   ```
   Fields are the column names, case-insensitive, with `-` for spaces (`ci`, `next-action`); an
   empty value stores `—`. `add` creates the ledger if it's missing. The `gpu` commands edit
-  the `- Holder: <name>.` line under `## GPU slot`. Briefs tell workers to claim the slot with
+  a Holder line under `## GPU slot`: one per machine (`- Mac: Holder: <name>.`,
+  `- TheaterPC (RTX 3080): Holder: <name>.`), picked with `--machine` (the label's first
+  word), which is required while there are several; notes go after the name, in brackets or
+  after its full stop. Briefs tell workers to claim the slot with
   their task id before a GPU run or a push through a GPU pre-push hook, release it afterwards, and
   wait and retry (don't take it) on exit 2. Reviewers and test-runners never write the ledger:
-  they ask over SendMessage, so the supervisor claims for them (`gpu claim <task id>`) before
+  they ask over SendMessage, so the supervisor claims for them (`gpu --machine <m> claim <task id>`) before
   replying with the grant and releases when they say they're done or their report lands. Edit the notes below the
   table as before. Tests: `test_ledger.sh [<copy of a ledger>]`, never on the real file.
 - **`tasks/<id>.md`:** the brief, the worker's `## Checkpoints`, every `## Report (…)`

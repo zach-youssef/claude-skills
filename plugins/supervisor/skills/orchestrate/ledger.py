@@ -6,9 +6,9 @@ Usage:
   ledger.py [-f FILE] set <id> <field>=<value> [<field>=<value> ...]
   ledger.py [-f FILE] add <id> [<field>=<value> ...]
   ledger.py [-f FILE] delete <id>
-  ledger.py [-f FILE] gpu show
-  ledger.py [-f FILE] gpu claim <holder>
-  ledger.py [-f FILE] gpu release <holder>
+  ledger.py [-f FILE] gpu [--machine M] show
+  ledger.py [-f FILE] gpu [--machine M] claim <holder>
+  ledger.py [-f FILE] gpu [--machine M] release <holder>
 
 Fields are the table's column names, case-insensitive, with '-' or '_' for spaces
 (e.g. stage, agent, commit, ci, next-action). An empty value is stored as '—'.
@@ -26,11 +26,16 @@ one, a field is unknown, a value contains '|' or a newline, or the table is
 malformed. `add` creates the ledger, with the standard columns, if it doesn't
 exist.
 
-`gpu` edits the `- Holder: <name>.` line under the `## GPU slot` heading, under the
-same lock, keeping the rest of that line. `claim` fails (exit 2) when someone else
+`gpu` edits a Holder line under the `## GPU slot` heading, under the same lock,
+keeping the rest of that line. A slot line is `- Holder: <name>.` for a single slot, or
+`- <Machine label>: Holder: <name>.` with one line per machine (e.g. `- Mac: Holder:
+none.`, `- TheaterPC (RTX 3080): Holder: none.`); the name ends at the first '.' or
+' ('. `--machine M` picks the line whose label's first word is M, ignoring case
+(`mac`, `theaterpc`); it's required when there are several slot lines, so a claim
+never lands on the wrong machine. `claim` fails (exit 2) when someone else
 holds the slot, and is a no-op when the claimant already does; `release` fails
 (exit 2) when someone else holds it, and is a no-op when it's free. Holder names
-can't contain '.', '|' or a newline, and can't be `none`.
+can't contain '.', '(', ':', '|' or a newline, and can't be `none`.
 """
 
 import argparse
@@ -57,7 +62,9 @@ class SlotHeld(LedgerError):
 
 
 GPU_HEADING = "## GPU slot"
-HOLDER_LINE = re.compile(r"^- Holder: ([^.\n]*)\.(.*)$")
+HOLDER_LINE = re.compile(
+    r"^- (?:(?P<label>[^:\n]+): )?Holder: (?P<holder>[^.(\n]*?)(?P<rest>\..*| \(.*)$"
+)
 FREE = "none"
 
 
@@ -189,18 +196,34 @@ def locked(path, timeout):
         os.close(fd)
 
 
-def holder_line(lines):
-    """Return the index of the GPU slot's Holder line."""
+def machine_key(label):
+    return label.split()[0].lower() if label and label.split() else None
+
+
+def holder_line(lines, machine=None):
+    """Return the index of the GPU slot's Holder line (the one for `machine`, if given)."""
     try:
         start = next(i for i, l in enumerate(lines) if l.strip() == GPU_HEADING)
     except StopIteration:
         raise LedgerError(f"no '{GPU_HEADING}' heading")
+    slots = []
     for i in range(start + 1, len(lines)):
         if lines[i].startswith("## "):
             break
-        if HOLDER_LINE.match(lines[i].rstrip("\n")):
-            return i
-    raise LedgerError(f"no '- Holder: <name>.' line under '{GPU_HEADING}'")
+        m = HOLDER_LINE.match(lines[i].rstrip("\n"))
+        if m:
+            slots.append((i, machine_key(m.group("label"))))
+    if not slots:
+        raise LedgerError(f"no '- Holder: <name>.' line under '{GPU_HEADING}'")
+    names = ", ".join(k or "(unlabelled)" for _, k in slots)
+    if machine is None:
+        if len(slots) > 1:
+            raise LedgerError(f"several GPU slots ({names}): pass --machine")
+        return slots[0][0]
+    found = [i for i, k in slots if k == machine.lower()]
+    if len(found) != 1:
+        raise LedgerError(f"{'no' if not found else 'several'} GPU slot lines for machine {machine!r} (slots: {names})")
+    return found[0]
 
 
 def gpu(args):
@@ -208,30 +231,32 @@ def gpu(args):
         lines = read_lines(args.file)
     except FileNotFoundError:
         raise LedgerError(f"{args.file} doesn't exist")
-    i = holder_line(lines)
-    holder, rest = HOLDER_LINE.match(lines[i].rstrip("\n")).groups()
-    holder = holder.strip()
+    i = holder_line(lines, args.machine)
+    m = HOLDER_LINE.match(lines[i].rstrip("\n"))
+    label, holder, rest = m.group("label"), m.group("holder").strip(), m.group("rest")
+    what = f"GPU slot ({label})" if label else "GPU slot"
     if args.action == "show":
         print(holder)
         return
     name = (args.holder or "").strip()
-    if not name or name == FREE or any(c in name for c in ".|\n\r"):
-        raise LedgerError(f"bad holder name {name!r}: non-empty, not '{FREE}', no '.', '|' or newline")
+    if not name or name == FREE or any(c in name for c in ".(:|\n\r"):
+        raise LedgerError(f"bad holder name {name!r}: non-empty, not '{FREE}', no '.', '(', ':', '|' or newline")
     if args.action == "claim":
         if holder == name:
-            print(f"GPU slot already held by {name}", file=sys.stderr)
+            print(f"{what} already held by {name}", file=sys.stderr)
             return
         if holder != FREE:
-            raise SlotHeld(f"GPU slot held by {holder}")
+            raise SlotHeld(f"{what} held by {holder}")
         new = name
     else:
         if holder == FREE:
-            print("GPU slot already free", file=sys.stderr)
+            print(f"{what} already free", file=sys.stderr)
             return
         if holder != name:
-            raise SlotHeld(f"GPU slot held by {holder}, not {name}")
+            raise SlotHeld(f"{what} held by {holder}, not {name}")
         new = FREE
-    lines[i] = f"- Holder: {new}.{rest}\n"
+    prefix = f"- {label}: " if label else "- "
+    lines[i] = f"{prefix}Holder: {new}{rest}\n"
     write_atomically(args.file, lines)
 
 
@@ -305,6 +330,8 @@ def main():
         if takes_fields:
             p.add_argument("fields", nargs="*", metavar="field=value")
     g = sub.add_parser("gpu", help="show, claim or release the GPU slot")
+    g.add_argument("--machine", metavar="M",
+                   help="which slot line, by its label's first word (mac, theaterpc); required with several")
     g.add_argument("action", choices=["show", "claim", "release"])
     g.add_argument("holder", nargs="?", help="who claims or releases it (a task id, optionally plus a role)")
     args = parser.parse_args()
