@@ -71,6 +71,13 @@ The task file has a `## User approval (<sha>)` section from the supervisor.
    three paths (or a domain repo at a merged commit): `results.json`'s `inputs` fingerprint binds
    the results to them ("Branch rewrites"). Commit the code before the full run, so the results
    come from a clean tree.
+   **Code review before the run:** once the code and the smoke are committed and the smoke
+   passes, stop and report `### Status: code-ready` unless the task file has
+   `## Code review clean (<first 7 chars of HEAD>)`. Make the smoke and `src/checks/` exercise
+   every stage, setting and failure path the full run can take (out of memory, a guard trip,
+   a timeout), and write long stages' results as each item completes so they can resume: the
+   reviewer checks for both (research skill §4, "Experiment code"). A later fix to `src/`,
+   `run.sh` or `requirements.txt` stops at `code-ready` again before its results count.
 3. Run, as the shared rules say for long commands. Log to `runs/`.
 4. Write `results.json` (it must pass `kb.py check`, including `inputs` against HEAD) and
    `results.md` from the run's output, never by hand-copying numbers; give each claim its
@@ -111,7 +118,7 @@ unchanged keeps the results valid.
 
 **Report:** under `## Report (experimenter, <head sha>)`:
 ```
-### Status: awaiting-approval | ready-for-review | pushed | blocked
+### Status: awaiting-approval | code-ready | ready-for-review | pushed | blocked
 ### Mode: propose | run | abandon
 ### Branch / worktree / commits (hash + subject)
 ### Plan (propose: hypothesis, claim ids, criterion, budget, gpu flag, verbatim from plan.md)

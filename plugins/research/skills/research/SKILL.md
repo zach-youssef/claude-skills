@@ -31,7 +31,9 @@ by following the formats by hand, as it says.
 | 3. Note review | `reviewer`, note checklist (§4) | same | clean, then push, CI, user's merge |
 | 4. Propose | `experimenter`, propose mode | `exp-<slug>` | `## Report (experimenter, <sha>)`, `### Status: awaiting-approval` |
 | 5. Approve | **user** | same | approval written to the task file |
-| 6. Run and record | `experimenter`, run mode | same | `## Report (experimenter, <sha>)`, ready-for-review |
+| 6. Implement | `experimenter`, run mode | same | code and smoke committed, `## Report (experimenter, <sha>)`, `### Status: code-ready` |
+| 6a. Code review | `reviewer`, experiment code checklist (§4) | same | clean: `## Code review clean (<sha>)` in the task file |
+| 6b. Run and record | `experimenter`, run mode | same | `## Report (experimenter, <sha>)`, ready-for-review |
 | 7a. Reproduce | `test-runner`, reproduction brief (§3) | same | `## Report (test-runner, repro <sha>)`: the rerun reproduces, as `docs/experiments.md` "Reproducing" defines it |
 | 7b. Experiment review | `reviewer`, experiment checklist (§4), given the 7a report | same | clean, then push, CI, user's merge |
 | 8. Absorb | supervisor | — | as orchestrate step 7, plus §7 |
@@ -66,8 +68,8 @@ sees the note at merge.
 `~/code/.supervisor/worktrees/research/<branch>`, as for any repo.
 
 **Ledger stages:** the orchestrate stages, plus `awaiting-approval` (a `plan.md` waiting for the
-user; next action "ask the user") and `reproducing` (the 7a test-runner is rerunning the
-experiment). The propose, run and abandon modes of one experiment share a task id, branch and
+user; next action "ask the user"), `code-review N` (the experiment's code is under review
+before its full run) and `reproducing` (the 7a test-runner is rerunning the experiment). The propose, run and abandon modes of one experiment share a task id, branch and
 task file; each is a fresh `experimenter` spawn. Transitions:
 - spawning the propose run: `implementing` (agent `experimenter <id>`);
 - its report with `### Status: awaiting-approval`: `awaiting-approval`, commit = its head sha,
@@ -78,6 +80,13 @@ task file; each is a fresh `experimenter` spawn. Transitions:
   spawn the experimenter, which sets `status: abandoned`; the plan then goes through review and
   merge like any change, since abandoned plans stay in the repo. Dropping the branch instead is
   orchestrate's "abandoning a task", with the user's OK;
+- the run's report with `### Status: code-ready`: `code-review N`, commit = its head sha, and
+  spawn the reviewer with the experiment code checklist (§4) before any full run or GPU time.
+  Findings go back to the experimenter (`addressing N`, its fixes end at `code-ready` again);
+  the orchestrate review-round cap applies. Clean: write `## Code review clean (<sha>)` to the
+  task file, set `implementing` and resume the experimenter, which then runs. A fix that changes
+  `src/`, `run.sh` or `requirements.txt` after the full run started goes through a code review
+  of that diff before its results count;
 - the run's ready-for-review report: `reproducing`, commit = its head sha, and spawn the 7a
   test-runner (granting the GPU slot first with `gpu: yes`, released when its report lands);
   its report: `review N`, as orchestrate step 2 (exploratory results go straight to
@@ -85,7 +94,7 @@ task file; each is a fresh `experimenter` spawn. Transitions:
   `blocked` and asks the user instead, since raising the reproduction's share is their call;
   it doesn't count as a repro report for the resume and reuse rules below;
 - the abandon run's ready-for-review report: `review N`, with the abandon checklist (§4);
-- `addressing N` on an experiment: once the experimenter's report for the new head is
+- `addressing N` on an experiment's results review: once the experimenter's report for the new head is
   ready-for-review, go to `reproducing` if the head's `inputs` or `results.json` differ from the
   last 7a report's, then `review N+1`; otherwise straight to `review N+1`.
 
@@ -93,7 +102,9 @@ task file; each is a fresh `experimenter` spawn. Transitions:
 in the report greps (`## Report (reader|experimenter, <first 7 chars of HEAD>`). At
 `awaiting-approval`, check the task file for the approval of the head commit
 (`grep -n '^## User approval (<first 7 chars of HEAD>' <task file>`): if it's there, set
-`implementing` and spawn the run; otherwise re-ask the user. At `reproducing`, the 7a run is
+`implementing` and spawn the run; otherwise re-ask the user. At `code-review N`, a clean review is
+`grep -n '^## Code review clean (<first 7 chars of HEAD>' <task file>`: if it matches, set
+`implementing` and resume the run; otherwise go on as orchestrate 3b does for `review N`. At `reproducing`, the 7a run is
 done when `grep -n '^## Report (test-runner, repro <first 7 chars of HEAD>' <task file>`
 matches a report that finished (not one stopped over budget): go to `review N`; otherwise spawn
 a fresh 7a test-runner. The `repro` in the heading keeps it from passing for a CI report at `ci`.
@@ -177,6 +188,7 @@ Write the brief to the task file (orchestrate §3), then spawn with its path.
 - Mode: run. Resume the worktree from the checkpoints above.
 - First commit: fill `approved: <user> <YYYY-MM-DD>` and set `status: approved` in plan.md, plus only the changes the User approval section requests and what kb.py index regenerates.
 - GPU: <not allowed | allowed only after the supervisor grants the slot; ask (SendMessage to "Supervisor", or "main" if that name doesn't resolve) first and say when done>.
+- Code review: implement and commit the code and the smoke first, then stop with `### Status: code-ready`. Run the full experiment (and take GPU time beyond the smoke) only after `## Code review clean (<HEAD sha7>)` is in this file.
 - Done when: results.json passes kb.py check (including its `inputs` against HEAD), results.md matches it (`## Reproduce` restating plan.md's tolerances, `## Checks` reporting the correctness checks in `src/checks/`, which run first in both modes and pass), plan.md has `status: done`, the tested notes' statuses follow the `verified` rule in docs/knowledge-base.md "Statuses", kb.py index has regenerated the backlinks, the smoke mode runs in under a minute, committed, report with Status: ready-for-review.
 ```
 
@@ -259,7 +271,33 @@ doesn't generate renders itself: if they're missing, that's a finding. It checks
 is under `## Method`; nothing else changed besides what `kb.py index` regenerates
 (`kb.py index --check` exits 0).
 
-**Experiment** (stage 7b):
+**Experiment code** (stage 6a, and at 7b on the diff since the clean code review). Apply the
+reviewer's ordinary code review to `src/`, `run.sh`, `requirements.txt` and any domain-repo
+change, plus these, each from real failures:
+- every branch the run will take is exercised before it costs real time: each stage, row and
+  setting, and each failure path (out of GPU memory, a memory-guard trip, a timeout, a missing
+  file) runs in the smoke or a check. A path that only the full run reaches is a finding;
+- one setting failing doesn't end the run where the plan expects some not to fit: it's recorded
+  and the run goes on. Long stages write each result as it completes and can resume, so a late
+  crash loses at most the current item;
+- gates and checks implement the plan's text exactly, no stricter and no looser (which data
+  they gate, which thresholds, which mode);
+- resource guards measure what can actually run out (e.g. private or committed memory, not RSS
+  that counts memory-mapped files), have a test that makes them trip, and fail with a message
+  saying what to change;
+- the code is the method `plan.md` describes: names, shapes, dtypes, devices, seeds and the
+  data actually fed; no silent fallback (to a CPU, another dtype, a default path) that would
+  change results;
+- platform: what runs on TheaterPC works under Windows (spawned workers, paths, quoting,
+  encodings, no NCCL); no hard-coded absolute paths in committed code; the setup a fresh clone
+  needs is in `run.sh` or `results.md` `## Reproduce`;
+- for GPU runs, the plan's performance or profiling step measures where step time goes
+  (data wait vs compute) before long runs, and the data path isn't obviously starving the GPU;
+- logic used twice lives once, and code shared with another experiment or a domain repo is
+  imported or pinned rather than copied where that's practical.
+
+**Experiment** (stage 7b, together with the experiment code checklist on the diff since the
+clean code review):
 - the measurement tests the claim: the metric, inputs and conditions match what the claim
   says, not an easier neighbour of it;
 - the criterion applied is the one fixed in the approved `plan.md` (diff `plan.md` against the
