@@ -39,6 +39,9 @@ delegates and owns memory; workers go deep on one task each and are discarded af
 - Agents: `planner`, `implementer` and `reviewer` (Opus), `test-runner` and `fixer` (Sonnet),
   `helper` (Haiku, non-technical tasks). Implementers work in their own worktrees under
   `~/code/.supervisor/worktrees/<repo>/<branch>`.
+- `worker-rules` skill: the rules all workers share (worktrees, checkpoints, git, the GPU slot,
+  TheaterPC, the review loop, the handback), written once and preloaded by every agent but the
+  poller, so each agent file holds only its role's rules.
 - Resumable: orchestration state (`ledger.md`, per-task files with checkpoints and reports,
   worktrees) lives in `~/code/.supervisor/`, so a restarted supervisor reconciles it with git and
   CI and re-spawns workers from their checkpoints. `orchestrate/ledger.py` edits ledger rows by

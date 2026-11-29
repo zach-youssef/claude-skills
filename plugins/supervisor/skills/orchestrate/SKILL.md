@@ -108,6 +108,15 @@ session list (`claude agents`) and survives a restart of the supervisor:
   a worker once its task no longer needs it.
 - Use the `Agent` tool only for an in-turn helper whose answer you need before you go on (a
   quick `Explore` search), never for a worker with a ledger row.
+- **Agent definitions** (`plugins/*/agents/*.md` in `~/code/claude-skills`) hold only each
+  role's own rules. The rules workers share live once in the `worker-rules` skill
+  (`plugins/supervisor/skills/worker-rules`), which every worker but the poller preloads with
+  `skills: [worker-rules]` and a line saying it's binding; change a shared rule there, not in
+  the agents. A new preloaded skill needs its `~/.claude/skills` symlink and a session reload
+  before preloading sees it. If preloading proves unreliable (a worker that doesn't follow or
+  can't quote the skill), the fallback is to generate the agent files from a template with the
+  shared rules inlined. Only the symlink setup is tested: a `/plugin install` namespaces skills
+  (`supervisor:worker-rules`), so `skills: [worker-rules]` may not resolve there.
 
 Each brief contains:
 - **Repo and branch:** the absolute repo path and a descriptive working-branch name, e.g.
@@ -119,9 +128,10 @@ Each brief contains:
   - the repo's `CLAUDE.md` and the focused docs it links to;
   - the memories that matter, copied or summarised, since workers don't load memory;
   - the decisions the user already made.
-- **Constraints:** scope, and anything the user ruled out. Rules every worker already has in
-  its definition (no `git stash`, the GPU slot claim, the gitlink check, commit attribution from
-  its own system reminder) aren't repeated; a brief adds only task-specific rules.
+- **Constraints:** scope, and anything the user ruled out. Rules every worker already has
+  (the `worker-rules` skill: no `git stash`, the GPU slot claim, the gitlink check, commit
+  attribution from its own system reminder, the TheaterPC rules) aren't repeated; a brief adds
+  only task-specific rules.
 - **The report format** in the agent's definition. It's already there; just don't override it.
 - **The task file** `~/code/.supervisor/tasks/<id>.md`. Write the brief there first, then pass
   its path. The worker appends checkpoints to it, which is what lets work resume.
@@ -186,7 +196,9 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
   empty value stores `—`. `add` creates the ledger if it's missing. The `gpu` commands edit
   the `- Holder: <name>.` line under `## GPU slot`. Briefs tell workers to claim the slot with
   their task id before a GPU run or a push through a GPU pre-push hook, release it afterwards, and
-  wait and retry (don't take it) on exit 2. Edit the notes below the
+  wait and retry (don't take it) on exit 2. Reviewers and test-runners never write the ledger:
+  they ask over SendMessage, so the supervisor claims for them (`gpu claim <task id>`) before
+  replying with the grant and releases when they say they're done or their report lands. Edit the notes below the
   table as before. Tests: `test_ledger.sh [<copy of a ledger>]`, never on the real file.
 - **`tasks/<id>.md`:** the brief, the worker's `## Checkpoints`, every `## Report (…)`
   (status, decisions, learnings), review findings (`## Review N (…)`) and CI or test failure
