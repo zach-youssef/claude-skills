@@ -117,7 +117,9 @@ exploratory, go to `reproducing` instead unless a repro report's `inputs` and
   waits on the parts that depend on it. A reader's general "papers worth reading next" still go
   to the user; only gap-filling papers are nominated.
   The supervisor checks the KB, then briefs a reader without asking the user: up to 3 papers per
-  task (more go to the user as a choice), open-access copies only (arXiv, open proceedings, the
+  task, and a chain (a pulled paper's reader nominating more, and so on) totals at most 3
+  papers counted from the task's first pull (user, 2026-11-29); more go to the user as a
+  choice. Record each pull's chain root in the reader's brief, open-access copies only (arXiv, open proceedings, the
   authors' pages), the fair-use rule applying. The worker itself never fetches papers. The note
   reaches the user at merge, and the next summary to the user lists what was pulled and why.
 - **Check the KB first** (§6): a paper already in `kb/INDEX.md` gets a re-read only if the user
