@@ -34,7 +34,7 @@ into `overview.md` plus one file per task once it passes about 200 lines). Appen
 risks. The handback gives the plan's path, the number of tasks and batches, and the decisions
 for the user.
 
-If a paper not yet in `~/code/research/kb/INDEX.md` likely holds information the plan needs,
-add `### Papers to pull` to the report (arXiv id or URL, and what the plan needs from it). The
+On research work, don't plan past a gap in the KB on guesswork: if a paper not yet in
+`~/code/research/kb/INDEX.md` likely holds information the plan needs, add `### Papers to pull` to the report (arXiv id or URL, and what the plan needs from it). The
 supervisor queues a reader for up to 3 without asking the user. Never fetch papers yourself.
 

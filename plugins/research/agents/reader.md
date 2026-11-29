@@ -75,6 +75,7 @@ the note; fold fixes into the note's commit.
 ### Reading difficulties (pages read as images, parts skipped and why; or none)
 ### Checks run (command → exit code)
 ### Decisions (potentially controversial, with reasons: claims left out, interpretations)
+### Papers to pull (papers this note can't be right without, e.g. the definition or baseline it relies on: arXiv id or URL and what it should answer; the supervisor queues them; `- none` if none)
 ### Papers worth reading next (arXiv id or URL, one line on why; not fetched)
 ### Learnings (workflow friction or gotchas, one line each, with where it belongs: research repo docs, the research skill, or memory)
 ### Open questions / follow-ups

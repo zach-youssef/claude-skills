@@ -26,7 +26,7 @@ by following the formats by hand, as it says.
 
 | Stage | Who | Branch | Ends with |
 |---|---|---|---|
-| 1. Intake | supervisor, user | — | the user picks the papers, or a planner or experimenter nominates them (§2) |
+| 1. Intake | supervisor, user | — | the user picks the papers, or a research worker nominates them (§2) |
 | 2. Read | `reader` | `paper-<id>` (`papers-<topic>` for several) | `## Report (reader, <sha>)`, ready-for-review |
 | 3. Note review | `reviewer`, note checklist (§4) | same | clean, then push, CI, user's merge |
 | 4. Propose | `experimenter`, propose mode | `exp-<slug>` | `## Report (experimenter, <sha>)`, `### Status: awaiting-approval` |
@@ -48,8 +48,8 @@ may only be `inconclusive` (`kb.py check` enforces it), so they can't make a not
 
 **The user decides:**
 - which papers are read: they supply arXiv ids, URLs or local PDFs, or ask for a search
-  (stage 1). The one exception is papers a planner or experimenter nominates as relevant to
-  its task (§2), which the supervisor queues without asking. Readers list "papers worth
+  (stage 1). The one exception is papers a research worker nominates to fill a gap its task
+  depends on (§2), which the supervisor queues without asking. Readers list "papers worth
   reading next" but never fetch them unasked;
 - each experiment's `plan.md` before it runs (stage 5): show them the hypothesis, the claim ids
   under test, the success criteria, the reproduction tolerances, and the budget (`gpu`,
@@ -108,9 +108,14 @@ exploratory, go to `reproducing` instead unless a repro report's `inputs` and
 - **Search on request:** run the intake tool's search mode yourself (it lists candidates and
   downloads nothing), show the user the list, and brief a reader with the ones they pick. Never
   fetch or read autonomously beyond what the user picked, except nominations (next item).
-- **Nominated by a planner or experimenter** (user, 2026-11-29): a planner or experimenter that
-  finds a paper likely to hold information its task needs lists it under `### Papers to pull`
-  in its report (or messages the supervisor mid-task when the answer could change its work).
+- **Nominated by a research worker** (user, 2026-11-29: "if you think you need more info than
+  what is currently in the knowledge base, read more papers dont just keep going knowing there
+  are gaps in your understanding"): any agent on research work (planner, experimenter, reader,
+  reviewer) that finds a gap the KB doesn't cover, which matters to its task, must not carry on
+  past it on guesswork. It nominates the papers likely to fill it under `### Papers to pull` in
+  its report, or messages the supervisor mid-task when the answer could change its work, and
+  waits on the parts that depend on it. A reader's general "papers worth reading next" still go
+  to the user; only gap-filling papers are nominated.
   The supervisor checks the KB, then briefs a reader without asking the user: up to 3 papers per
   task (more go to the user as a choice), open-access copies only (arXiv, open proceedings, the
   authors' pages), the fair-use rule applying. The worker itself never fetches papers. The note
@@ -213,7 +218,8 @@ section has the commands and the Windows gotchas; point the brief at it rather t
 them. Wait on the run as §5 says.
 
 **Reviewer:** the orchestrate brief, plus "apply the <note | abandoned plan | experiment>
-checklist in `~/.claude/skills/research/SKILL.md` §4". For a note, give the PDF path and the
+checklist in `~/.claude/skills/research/SKILL.md` §4" and, where judging it needs a paper the KB lacks, list it
+under `### Papers to pull` instead of guessing". For a note, give the PDF path and the
 page renders the reader left in `<main>/papers/<id>/pages/`. For an experiment, give the 7a
 report's heading.
 
@@ -336,7 +342,7 @@ and line ranges in briefs, not the text.
 On top of orchestrate step 7:
 - the knowledge itself is in the KB, committed and reviewed; don't copy it into memory;
 - the reader's "papers worth reading next" go to the user as a choice (stage 1), not into a
-  queue of reads; a planner's or experimenter's `### Papers to pull` are queued (§2);
+  queue of reads; a research worker's `### Papers to pull` are queued (§2);
 - friction with the workflow (unclear docs, a tool that fell short, a checklist item that missed
   something) goes into the research repo's docs, or this plugin, on a follow-up branch; bump the
   plugin's patch version for changes here.
