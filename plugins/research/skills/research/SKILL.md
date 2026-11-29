@@ -302,8 +302,8 @@ is under `## Method`; nothing else changed besides what `kb.py index` regenerate
 - **TheaterPC runs** (the experimenter's and the 7a reproduction's): run the smoke on the PC
   before a long run, since the Mac smoke can't catch Windows-only failures. Wait on a run by
   polling an exit-code file the remote script writes (the log is buffered and can look empty
-  while the run goes): add a `watch.py` `cmd` watch that checks that file over ssh, so the poller polls it, and
-  `await` it instead of sleeping.
+  while the run goes): add a `watch.py` `cmd` watch that checks that file over ssh, so the
+  poller polls it, and `await` it instead of sleeping.
 - Experiments that need domain code (ZGAL in zgal, vulkan_splatting) build it as a
   separate `implementer` task on a working branch in that repo, through the normal lifecycle.
   The experiment runs against the merged commit and records its sha.
