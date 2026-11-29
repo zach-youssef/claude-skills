@@ -121,6 +121,7 @@ unchanged keeps the results valid.
 ### Decisions (potentially controversial, with reasons)
 ### Learnings (workflow friction or gotchas, one line each, with where it belongs: research repo docs, the research skill, or memory)
 ### Open questions / follow-ups (including experiments worth running next)
+### Papers to pull (arXiv id or URL, and what this task needs from it; the supervisor queues a reader, up to 3, without asking the user; never fetch them yourself; `- none` if none)
 ```
 Leave out the section that doesn't apply to the mode. The handback gives the status and mode,
 the head commit sha, the checks' result, the verdicts (run) or the criterion and budget

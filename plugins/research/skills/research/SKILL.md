@@ -26,7 +26,7 @@ by following the formats by hand, as it says.
 
 | Stage | Who | Branch | Ends with |
 |---|---|---|---|
-| 1. Intake | supervisor, user | — | the user picks the papers |
+| 1. Intake | supervisor, user | — | the user picks the papers, or a planner or experimenter nominates them (§2) |
 | 2. Read | `reader` | `paper-<id>` (`papers-<topic>` for several) | `## Report (reader, <sha>)`, ready-for-review |
 | 3. Note review | `reviewer`, note checklist (§4) | same | clean, then push, CI, user's merge |
 | 4. Propose | `experimenter`, propose mode | `exp-<slug>` | `## Report (experimenter, <sha>)`, `### Status: awaiting-approval` |
@@ -48,7 +48,9 @@ may only be `inconclusive` (`kb.py check` enforces it), so they can't make a not
 
 **The user decides:**
 - which papers are read: they supply arXiv ids, URLs or local PDFs, or ask for a search
-  (stage 1). Readers list "papers worth reading next" but never fetch them unasked;
+  (stage 1). The one exception is papers a planner or experimenter nominates as relevant to
+  its task (§2), which the supervisor queues without asking. Readers list "papers worth
+  reading next" but never fetch them unasked;
 - each experiment's `plan.md` before it runs (stage 5): show them the hypothesis, the claim ids
   under test, the success criteria, the reproduction tolerances, and the budget (`gpu`,
   `budget_wall_min`, `budget_downloads_mb`), verbatim from `plan.md`. The budget covers the run
@@ -105,7 +107,14 @@ exploratory, go to `reproducing` instead unless a repro report's `inputs` and
   fetches it with the repo's intake tool (`docs/intake.md`).
 - **Search on request:** run the intake tool's search mode yourself (it lists candidates and
   downloads nothing), show the user the list, and brief a reader with the ones they pick. Never
-  fetch or read autonomously beyond what the user picked.
+  fetch or read autonomously beyond what the user picked, except nominations (next item).
+- **Nominated by a planner or experimenter** (user, 2026-11-29): a planner or experimenter that
+  finds a paper likely to hold information its task needs lists it under `### Papers to pull`
+  in its report (or messages the supervisor mid-task when the answer could change its work).
+  The supervisor checks the KB, then briefs a reader without asking the user: up to 3 papers per
+  task (more go to the user as a choice), open-access copies only (arXiv, open proceedings, the
+  authors' pages), the fair-use rule applying. The worker itself never fetches papers. The note
+  reaches the user at merge, and the next summary to the user lists what was pulled and why.
 - **Check the KB first** (§6): a paper already in `kb/INDEX.md` gets a re-read only if the user
   asks, and then the brief says to keep the existing claim ids.
 - **PDFs are never committed.** They live git-ignored in `<main>/papers/<id>/`, the main
@@ -327,7 +336,7 @@ and line ranges in briefs, not the text.
 On top of orchestrate step 7:
 - the knowledge itself is in the KB, committed and reviewed; don't copy it into memory;
 - the reader's "papers worth reading next" go to the user as a choice (stage 1), not into a
-  queue of reads;
+  queue of reads; a planner's or experimenter's `### Papers to pull` are queued (§2);
 - friction with the workflow (unclear docs, a tool that fell short, a checklist item that missed
   something) goes into the research repo's docs, or this plugin, on a follow-up branch; bump the
   plugin's patch version for changes here.
