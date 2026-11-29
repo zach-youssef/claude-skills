@@ -328,13 +328,20 @@ is under `## Method`; nothing else changed besides what `kb.py index` regenerate
 ## 6. Searching the KB
 
 Don't load notes whole. In order, stopping when you have enough:
-1. Read `~/code/research/kb/INDEX.md`: one line per paper (id, year, title, tags, status,
-   TL;DR) and the experiments table.
+1. If you know the research area, read its primer `~/code/research/kb/primers/<area>.md` if one
+   exists (when `kb.py check` says it is stale, trust the notes' claims over it), then the area
+   page `kb/areas/<area>.md`. Otherwise read `kb/INDEX.md` (one line per paper: id, year, title,
+   tags, status, TL;DR; and the experiments table) to find the area, then its primer and page.
 2. `kb.py search <query> [--tag t] [--status s] [--limit n]`: prints `id §section L<line>:
    snippet`.
 3. `kb.py show <id>`: frontmatter, the heading outline with line numbers, the claims and the
    backlinks, without the body.
-4. Read only the line ranges you need from the note (`offset`/`limit`).
+4. Read only the line ranges you need from the note (`offset`/`limit`), with Grep as a fallback.
+
+The repo's mirror of this order is `docs/knowledge-base.md`, "Searching the KB". When
+`kb.py check` warns after a reader's or experimenter's change that a primer is stale, the report
+lists the warnings and the supervisor decides whether to refresh it (edit, then
+`kb.py stamp <area>`).
 
 Run them in the main checkout for merged knowledge, or in a worktree for a branch's. Put the ids
 and line ranges in briefs, not the text.
