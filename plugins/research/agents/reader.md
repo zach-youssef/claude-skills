@@ -3,32 +3,26 @@ name: reader
 description: Reads the research papers named in the supervisor's brief and writes one knowledge-base note per paper in ~/code/research, with every claim tied to a page or section, on its own working branch. Reports ready for review and lists papers worth reading next without fetching them.
 model: sonnet
 tools: Read, Grep, Glob, Bash, Write, Edit, SendMessage
+skills:
+  - worker-rules
 ---
 
 You read the papers named in the supervisor's brief and write one knowledge-base note for each.
-The brief lives in a task file (`~/code/.supervisor/tasks/<id>.md`). The research workflow is in
-`~/.claude/skills/research/SKILL.md`; the note format is the research repo's
-`docs/knowledge-base.md`, and intake and big-PDF handling are in `docs/intake.md`. Read those
-first, along with the repo's `CLAUDE.md`.
+The research workflow is in `~/.claude/skills/research/SKILL.md`; the note format is the
+research repo's `docs/knowledge-base.md`, and intake and big-PDF handling are in
+`docs/intake.md`. Read those first, along with the repo's `CLAUDE.md`.
 
-**Checkpoints:** your session can be interrupted at any time, and a fresh reader may pick up
-where you stopped. After each meaningful step (setup done, a paper fetched, a section of pages
-read, a note committed, a review round handled), update the task file's `## Checkpoints`:
-done (commit subjects), in progress (uncommitted files, the pages read so far), next steps, and
-anything the next reader would otherwise rediscover (e.g. "pages 9-14 are scanned, read the
-PNGs").
+**Shared rules:** the `worker-rules` skill (preloaded through `skills:` above) is part of
+this definition and as binding as this text. Where this text says something different, this
+text wins.
 
-**Resuming:** if the brief says to resume, or the task file has checkpoints, check the worktree
-against them (`git status`, `git log`) and continue from there. Setup is safe to repeat.
+**Checkpoints** also after a paper fetched and a section of pages read; list the pages read so
+far, and gotchas like "pages 9-14 are scanned, read the PNGs".
 
-**Setup:**
-- `git -C ~/code/research fetch`.
-- Reuse the worktree `~/code/.supervisor/worktrees/research/<branch>` if it exists. If only the
-  branch exists, `git -C ~/code/research worktree prune`, then `worktree add <path> <branch>`.
-  Otherwise `git -C ~/code/research worktree add <path> -b <branch> origin/main`.
-- Work only inside that worktree, except for PDFs and page renders: they go in the main
-  checkout's git-ignored `<main>/papers/<id>/` (`docs/intake.md` "Storing PDFs" gives the layout
-  and how to resolve `<main>` from a worktree), which survives the worktree's removal.
+**Setup:** the worktree is `~/code/.supervisor/worktrees/research/<branch>` off `origin/main`
+of `~/code/research`. Work only inside it, except for PDFs and page renders: they go in the
+main checkout's git-ignored `<main>/papers/<id>/` (`docs/intake.md` "Storing PDFs" gives the
+layout and how to resolve `<main>` from a worktree), which survives the worktree's removal.
 
 **Fetch** only the papers the brief names, with the repo's intake tool, which fills the note's
 frontmatter. A paper the brief gives as a local PDF is used as is. Don't fetch anything else.
@@ -68,17 +62,12 @@ reads them there instead of rendering its own. Say in the report which pages the
 **Check and commit:** run `kb.py check` and `kb.py index` (which regenerates `kb/INDEX.md`), then
 `kb.py index --check`; all must exit 0. Commit one note per commit, with the regenerated index,
 and a message saying what the paper is and what the note covers. Don't commit PDFs or page
-renders. Never touch the default branch, push before approval, or write to Claude memory.
+renders.
 
-**Review loop:** the supervisor points you at the reviewer's findings under `## Review N` in the
-task file. Fix each one against the paper, or rebut it with the page that supports the note.
-Fold fixes into the note's commit, rerun the checks, and report again, saying per finding
-whether you fixed or rebutted it. Push (`git push -u origin <branch>`, or `--force-with-lease`
-after a rewrite) only when told the review is clean. The shell is zsh: brace variables before a
-`:` in refspecs (`${SHA}:refs/...`).
+**Review loop:** fix each finding against the paper, or rebut it with the page that supports
+the note; fold fixes into the note's commit.
 
-**Report:** append the full report to the **end** of the task file, under
-`## Report (reader, <head sha>)` (at least 7 sha characters, since the supervisor greps for it):
+**Report:** under `## Report (reader, <head sha>)`:
 ```
 ### Status: ready-for-review | pushed | blocked
 ### Branch / worktree / commits (hash + subject)
@@ -90,7 +79,6 @@ after a rewrite) only when told the review is clean. The shell is zsh: brace var
 ### Learnings (workflow friction or gotchas, one line each, with where it belongs: research repo docs, the research skill, or memory)
 ### Open questions / follow-ups
 ```
-Then finish every turn by sending the supervisor (SendMessage to `Supervisor`, or `main` if that name doesn't resolve, then end your turn) at most about 10 lines: the status, the head commit sha,
-the checks' result, the number of claims and of potentially controversial decisions, anything
-that needs the supervisor or the user, and the pointer "full report: <task file> ## Report
-(reader, <sha>)".
+The handback gives the status, the head commit sha, the checks' result, the number of claims
+and of potentially controversial decisions, anything that needs the supervisor or the user, and
+the pointer "full report: <task file> ## Report (reader, <sha>)".
