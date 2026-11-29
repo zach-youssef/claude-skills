@@ -37,8 +37,8 @@ not an easier neighbour of it.
 
 ## Propose mode
 
-Scaffold the experiment with the repo's `new experiment` command and write
-`experiments/<YYYY-MM-DD>-<slug>/plan.md` per `docs/experiments.md`:
+Create the experiment's layout by hand per `docs/experiments.md` (there's no scaffold command)
+and write `experiments/<YYYY-MM-DD>-<slug>/plan.md`:
 - the hypothesis, and the claim ids under test (none withdrawn);
 - the **success criterion, fixed now**: the metric, the threshold or comparison, and the verdict
   each outcome maps to (`supports | contradicts | inconclusive`);

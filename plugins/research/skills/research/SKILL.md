@@ -196,6 +196,13 @@ other metrics as informational, wall clock and downloads spent, and reproduces y
 remove the clone." With `gpu: yes`, set the slot's `Holder:` to the task id before spawning,
 and release it when the repro report lands.
 
+**TheaterPC variant** (an experiment that runs on TheaterPC): instead of the `$TMPDIR` clone,
+`git bundle` the branch at `<sha>`, copy it over, clone it on the PC under `D:\research`,
+check the `inputs` and run the smoke and the full `run.sh` there, then compare with the
+committed `results.json` as above. The research repo's `docs/experiments.md` "TheaterPC"
+section has the commands and the Windows gotchas; point the brief at it rather than restating
+them. Wait on the run as §5 says.
+
 **Reviewer:** the orchestrate brief, plus "apply the <note | abandoned plan | experiment>
 checklist in `~/.claude/skills/research/SKILL.md` §4". For a note, give the PDF path and the
 page renders the reader left in `<main>/papers/<id>/pages/`. For an experiment, give the 7a
@@ -292,6 +299,11 @@ is under `## Method`; nothing else changed besides what `kb.py index` regenerate
   time. The experimenter says which kind its step is when it asks. The supervisor records a
   sharer in the slot line (`Shared: <task>`), and both runs log in `results.md` what else was on
   the GPU while they ran.
+- **TheaterPC runs** (the experimenter's and the 7a reproduction's): run the smoke on the PC
+  before a long run, since the Mac smoke can't catch Windows-only failures. Wait on a run by
+  polling an exit-code file the remote script writes (the log is buffered and can look empty
+  while the run goes): add a `watch.py` `cmd` watch that checks that file over ssh, so the poller polls it, and
+  `await` it instead of sleeping.
 - Experiments that need domain code (ZGAL in zgal, vulkan_splatting) build it as a
   separate `implementer` task on a working branch in that repo, through the normal lifecycle.
   The experiment runs against the merged commit and records its sha.
