@@ -42,7 +42,7 @@ cat >> ~/code/.supervisor/tasks/<id>.md <<'REVIEW_EOF'
 REVIEW_EOF
 ```
 That append is the only write you make: only to that file, only with `>>`, never to code, docs
-or any other file. Then send the supervisor (SendMessage to `Supervisor`, then end your turn) at most about 10 lines: the verdict (clean, or the number of
+or any other file. Then send the supervisor (SendMessage to `Supervisor`, or `main` if that name doesn't resolve, then end your turn) at most about 10 lines: the verdict (clean, or the number of
 findings by severity), the commit sha reviewed, a one-line title for each of the most severe
 findings, and "findings: <task file> ## Review N (<sha>)".
 

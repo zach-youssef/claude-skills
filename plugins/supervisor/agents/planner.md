@@ -25,7 +25,7 @@ about files. Don't pad.
 Write the plan to the path in your brief (under `~/code/.supervisor/plans/<project>/`, split
 into `overview.md` plus one file per task once it passes about 200 lines). Append a short
 `## Report (planner, <date>)` to the end of your task file: where the plan is, the decisions and
-the risks. Send the supervisor (SendMessage to `Supervisor`, then end your turn) at most about 10 lines: the plan's path, the number of tasks and batches,
+the risks. Send the supervisor (SendMessage to `Supervisor`, or `main` if that name doesn't resolve, then end your turn) at most about 10 lines: the plan's path, the number of tasks and batches,
 and the decisions for the user.
 
 ## Save Opus usage

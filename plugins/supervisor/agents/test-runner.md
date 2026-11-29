@@ -29,5 +29,5 @@ Append it to the end of the task file named in your brief (`~/code/.supervisor/t
 under `## Report (test-runner, <commit sha>)` (at least 7 sha characters, since the supervisor
 greps for it), in a single quoted-heredoc append (`cat >> <task file> <<'REPORT_EOF'` …
 `REPORT_EOF`). That's the only write you make: only to that file, only with `>>`. Then send
-the supervisor (SendMessage to `Supervisor`, then end your turn) at most about 10 lines: the result, the commit sha tested, the failing check and one line
+the supervisor (SendMessage to `Supervisor`, or `main` if that name doesn't resolve, then end your turn) at most about 10 lines: the result, the commit sha tested, the failing check and one line
 of cause if any, and the pointer "full report: <task file> ## Report (test-runner, <sha>)".

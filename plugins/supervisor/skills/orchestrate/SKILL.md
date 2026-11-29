@@ -96,6 +96,8 @@ session list (`claude agents`) and survives a restart of the supervisor:
   one session may carry the name: rename or stop an old one. Workers send their handback with
   `SendMessage` to `Supervisor` and end their turn. A worker idle after its turn wakes when a
   message arrives, so relay with `SendMessage` to its name.
+  In-process subagents (spawned with the Agent tool in a session not named `Supervisor`) reach
+  it as `main` instead, since `Supervisor` resolves only while a session carries that name.
 - **Right after each spawn, subscribe to its next idle** (`SendMessage` to its name with
   `notify_when_idle: true` and no message), and again after each relay. An idle notice with no
   handback means it stopped without reporting (a crash, a rate limit, a full context): read
@@ -126,7 +128,7 @@ Each brief contains:
 
 **Reports go to the task file, not your context.** Every worker appends its full report to the
 **end** of the task file under its own heading, `## Report (<agent>, <sha or date>)` (reviewers
-`## Review N (<sha>)`), with the report's sections at `###`. It hands back (SendMessage to `Supervisor`) at most about 10
+`## Review N (<sha>)`), with the report's sections at `###`. It hands back (SendMessage to `Supervisor`, or `main` if that name doesn't resolve) at most about 10
 lines: the status, the commit sha, the verdict or counts, and that heading as the pointer. When
 a heading repeats (a rerun), the last one counts. Read the full report only when the handback
 isn't enough to decide the next step. Reviewers and test-runners have no Write or Edit tools, so
