@@ -113,7 +113,8 @@ session list (`claude agents`) and survives a restart of the supervisor:
   (`plugins/supervisor/skills/worker-rules`), which every worker but the poller preloads with
   `skills: [worker-rules]` and a line saying it's binding; change a shared rule there, not in
   the agents. A new preloaded skill needs its `~/.claude/skills` symlink and a session reload
-  before preloading sees it. If preloading proves unreliable (a worker that doesn't follow or
+  before preloading sees it, and a session keeps the skill text it first loaded, so edits reach
+  workers only from a new session (until then, briefs say to read the SKILL.md file). If preloading proves unreliable (a worker that doesn't follow or
   can't quote the skill), the fallback is to generate the agent files from a template with the
   shared rules inlined. Only the symlink setup is tested: a `/plugin install` namespaces skills
   (`supervisor:worker-rules`), so `skills: [worker-rules]` may not resolve there.
