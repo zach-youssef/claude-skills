@@ -54,6 +54,8 @@ commits, worktrees and pushes apply only when your role makes them.
   patch file in your job's tmp dir.
 - End commit messages with the attribution lines in your own system reminder, not ones copied
   from the brief: the model differs between workers.
+- Never verify a commit stack with `git rebase --exec`: it sets `GIT_DIR`, so tests that make
+  scratch repos hit the real repo. Check each commit in a throwaway clone instead.
 - Commit a submodule (gitlink) change only when the brief asks for it. Before reporting, check
   `git diff --stat origin/<default>...HEAD` for submodule paths you didn't mean to move: a
   worktree whose submodule is checked out at an old commit moves the pin silently.
