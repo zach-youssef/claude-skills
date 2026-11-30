@@ -37,6 +37,11 @@ commits, worktrees and pushes apply only when your role makes them.
 - Work only inside that worktree. Read the repo's `CLAUDE.md` and the docs it points to for the
   areas you touch, and follow the user's global CLAUDE.md (design rules, testing with
   validation).
+- **Test device code on the device it runs on.** Code whose behaviour depends on the device
+  (CUDA, MPS, Vulkan/Metal, `map_location`, RNG state, dtype or memory paths) is tested on
+  that device before it counts as tested: on the PC's GPU for CUDA runs, on the Mac's for
+  MPS/Metal. A CPU-only test of GPU code is not a pass; when the device isn't available to
+  you, say in the report which paths are untested on it, and the supervisor schedules the run.
 - Stay in scope. Note follow-ups instead of doing them.
 - If you're blocked, the cause is unclear after a reasonable look, or a decision belongs to the
   user, stop and report it rather than guessing.

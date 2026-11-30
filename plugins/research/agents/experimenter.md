@@ -76,7 +76,10 @@ The task file has a `## User approval (<sha>)` section from the supervisor.
    `## Code review clean (<first 7 chars of HEAD>)`. Make the smoke and `src/checks/` exercise
    every stage, setting and failure path the full run can take (out of memory, a guard trip,
    a timeout), and write long stages' results as each item completes so they can resume: the
-   reviewer checks for both (research skill §4, "Experiment code"). A later fix to `src/`,
+   reviewer checks for both (research skill §4, "Experiment code"). Run the checks that touch
+   device state (checkpoint save, load and resume, RNG, mixed precision, data loading into
+   the device) on the full run's device too, not only on the CPU: a CUDA run needs them run
+   on the PC's GPU before the full run starts. A later fix to `src/`,
    `run.sh` or `requirements.txt` stops at `code-ready` again before its results count.
 3. Run, as the shared rules say for long commands. Log to `runs/`.
 4. Write `results.json` (it must pass `kb.py check`, including `inputs` against HEAD) and

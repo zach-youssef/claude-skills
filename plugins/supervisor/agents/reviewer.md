@@ -19,7 +19,9 @@ Check:
 - **Correctness:** edge cases, error paths, lifetimes, races, off-by-ones, wrong assumptions
   about the hardware (e.g. queue families, features, MoltenVK limits).
 - **Tests:** is new behaviour tested, including GPU tests with validation and sync validation?
-  Would the tests fail if the code were wrong?
+  Would the tests fail if the code were wrong? Were device-dependent paths (resume, RNG,
+  precision, loaders) tested on the device the real run uses, not only on the CPU? If not,
+  that's a medium finding.
 - **The user's rules** (global CLAUDE.md and the repo's CLAUDE.md): Result-based errors,
   explicit trade-offs instead of hidden defaults, no platform code in core, focused commits that
   each build.

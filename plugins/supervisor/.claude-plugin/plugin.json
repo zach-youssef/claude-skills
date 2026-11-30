@@ -1,6 +1,6 @@
 {
   "name": "supervisor",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "description": "Supervisor/worker workflow: worker agents (planner, implementer, reviewer, test-runner, fixer, helper, poller), the worker-rules skill they preload, and the orchestrate skill the main session follows to delegate, review, push, wait for CI through the poller's watches, and merge.",
   "author": {
     "name": "zyoussef"
