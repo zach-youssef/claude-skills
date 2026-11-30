@@ -26,6 +26,9 @@ cat >"$scratch/bin/gh" <<GH
 #!/usr/bin/env bash
 [ -e "$scratch/gh_fail" ] && { echo "HTTP 403: API rate limit exceeded" >&2; exit 1; }
 case "\$2" in
+  repos/*/commits/*ambig) echo "HTTP 422: sha is ambiguous" >&2; exit 1 ;;
+  repos/*/commits/*nope) echo "HTTP 404: No commit found" >&2; exit 1 ;;
+  repos/*/commits/*) echo "\${2##*/}0000000000000000000000000000000000000000" | cut -c1-40 ;;
   list) cat "$scratch/runs.json" ;;
   view) echo '{"jobs":[{"name":"Test abc","conclusion":"failure"},{"name":"Post statuses","conclusion":"success"}]}' ;;
 esac
@@ -35,6 +38,13 @@ export PATH="$scratch/bin:$PATH"
 
 export WATCH_NOW=2026-11-25T14:00   # a Wednesday
 expect "add ci" 0 W add ci1 --note "site batch" ci o/r 0123456789abcdef
+expect "short sha expanded" 0 W add short ci o/r abc1234
+expect "short sha stored in full" 0 W show short
+has "full sha stored" '"sha": "abc1234000000000000000000000000000000000"'
+expect "ambiguous sha refused" 1 W add amb ci o/r abc1234ambig
+expect "unknown sha refused" 1 W add unk ci o/r abc1234nope
+expect "non-hex sha refused" 1 W add nonhex ci o/r zzzzzzzz
+expect "remove short" 0 W remove short
 expect "duplicate id refused" 1 W add ci1 ci o/r 0123456789abcdef
 expect "bad ci spec refused" 1 W add bad ci norepo 123
 expect "bad cron refused" 1 W add bad cron '61 * * * *'

@@ -2,7 +2,7 @@
 """Watches the supervisor's poller checks (~/code/.supervisor/watches.json).
 
 Usage:
-  watch.py [-f FILE] add <id> [--notify NAME] [--note TEXT] ci <owner/repo> <sha>
+  watch.py [-f FILE] add <id> [--notify NAME] [--note TEXT] ci <owner/repo> <sha>   # a short sha is expanded via gh
   watch.py [-f FILE] add <id> [--notify NAME] [--note TEXT] [--timeout-min N] cmd <shell command>
   watch.py [-f FILE] add <id> [--notify NAME] [--note TEXT] cron '<m h dom mon dow>'
   watch.py [-f FILE] add <id> [--notify NAME] [--note TEXT] at <YYYY-MM-DDTHH:MM>
@@ -42,6 +42,7 @@ import datetime as dt
 import fcntl
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -249,6 +250,22 @@ def poll(state, t=None):
 # --- commands -------------------------------------------------------------------------------
 
 
+def full_sha(repo, sha):
+    """A short sha never matches `gh run list --commit`, so expand it to the full 40 characters."""
+    if re.fullmatch(r"[0-9a-f]{40}", sha):
+        return sha
+    if not re.fullmatch(r"[0-9a-fA-F]{7,39}", sha):
+        die(f"{sha!r} is not a commit sha")
+    out = subprocess.run(["gh", "api", f"repos/{repo}/commits/{sha}", "-q", ".sha"],
+                         capture_output=True, text=True, timeout=60)
+    full = out.stdout.strip()
+    if out.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}", full):
+        err = (out.stderr or out.stdout).strip().splitlines()
+        die(f"can't resolve {sha!r} in {repo} to a full sha (unknown or ambiguous): "
+            f"{err[-1] if err else 'no output'}")
+    return full
+
+
 def cmd_add(args):
     w = {"kind": args.kind, "notify": args.notify, "note": args.note or "", "status": "active",
          "created": iso(now())}
@@ -257,6 +274,7 @@ def cmd_add(args):
         if len(rest) != 2 or "/" not in rest[0] or len(rest[1]) < 7:
             die("ci takes <owner/repo> <sha>")
         w["repo"], w["sha"] = rest
+        w["sha"] = full_sha(*rest)
     elif args.kind == "cmd":
         if not rest:
             die("cmd takes a shell command")
