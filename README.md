@@ -5,7 +5,7 @@ Skills for [Claude Code](https://claude.com/claude-code), packaged as a plugin m
 ## Install
 
 ```
-/plugin marketplace add zach-youssef/claude-skills
+/plugin marketplace add zoey-youssef/claude-skills
 /plugin install wrap-up@claude-skills
 /plugin install supervisor@claude-skills
 /plugin install research@claude-skills

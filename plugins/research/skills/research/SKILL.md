@@ -11,7 +11,7 @@ exactly as there. What differs is the agents (`reader`, `experimenter`), the rev
 two user checkpoints, and budgets.
 
 The knowledge base (KB) and experiments live in the research repo, `~/code/research`
-(github.com/zach-youssef/research, private, default branch `main`). Its
+(github.com/zoey-youssef/research, private, default branch `main`). Its
 `CLAUDE.md` and `docs/` are the authority on formats: `docs/knowledge-base.md` (notes, claim ids,
 links, generated blocks, the `kb.py` CLI), `docs/intake.md` (fetching, PDF storage, reading big
 PDFs) and `docs/experiments.md` (layout, `plan.md`, `results.json`, reproducibility). This skill
