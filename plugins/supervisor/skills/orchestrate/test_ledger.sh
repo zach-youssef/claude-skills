@@ -214,6 +214,21 @@ grep -qxF -- "- TheaterPC (RTX 3080): Holder: b-two (phase 1. no limit). Queue: 
 expect "gpu release of a machine" 0 L gpu --machine theaterpc release b-two
 grep -qxF -- "- TheaterPC (RTX 3080): Holder: none (phase 1. no limit). Queue: c-three" "$f" && pass "machine release keeps the rest" || fail "pc line: $(grep 'TheaterPC' "$f")"
 
+# a free slot whose note is a parenthetical (with dots, commas and a following Queue), as the real ledger has
+cat >"$f" <<'LEDGER'
+## GPU slot
+- Mac: Holder: none (MsPacman 7a repro released 2026-11-29).
+- TheaterPC (RTX 3080): Holder: none (one check.sh --cuda run, granted 2026-12-01. ok, done). Queue: D6 W9 pilot, then X4c
+- Linux: Holder: none(no space).
+LEDGER
+[ "$(mholder mac)" = none ] && pass "Holder: none (...) parses" || fail "mac none (...): $(mholder mac)"
+[ "$(mholder theaterpc)" = none ] && pass "Holder: none (... . ...). Queue parses" || fail "pc none (...): $(mholder theaterpc)"
+[ "$(mholder linux)" = none ] && pass "Holder: none(...) without a space parses" || fail "linux none(...): $(mholder linux)"
+expect "claim over Holder: none (...)" 0 L gpu --machine theaterpc claim t26
+grep -qxF -- "- TheaterPC (RTX 3080): Holder: t26 (one check.sh --cuda run, granted 2026-12-01. ok, done). Queue: D6 W9 pilot, then X4c" "$f" && pass "claim keeps the parenthetical and queue" || fail "pc line: $(grep TheaterPC "$f")"
+expect "release over it" 0 L gpu --machine theaterpc release t26
+[ "$(mholder theaterpc)" = none ] && pass "released slot reads none" || fail "pc after release: $(mholder theaterpc)"
+
 # optional: round-trip a copy of a real ledger
 if [ $# -ge 1 ]; then
   cp "$1" "$f"; snapshot

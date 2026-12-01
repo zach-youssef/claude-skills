@@ -129,6 +129,9 @@ Each brief contains:
   - the repo's `CLAUDE.md` and the focused docs it links to;
   - the memories that matter, copied or summarised, since workers don't load memory;
   - the decisions the user already made.
+- **Shell gotchas worth a line when the task touches them:** the shell is zsh (brace a variable
+  before a `:`, `${SHA}:refs/...`; an unmatched glob is an error, not a literal); say
+  which exit code decides pass or fail.
 - **Constraints:** scope, and anything the user ruled out. Rules every worker already has
   (the `worker-rules` skill: no `git stash`, the GPU slot claim, the gitlink check, commit
   attribution from its own system reminder, the TheaterPC rules) aren't repeated; a brief adds

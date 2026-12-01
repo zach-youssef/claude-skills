@@ -63,7 +63,7 @@ class SlotHeld(LedgerError):
 
 GPU_HEADING = "## GPU slot"
 HOLDER_LINE = re.compile(
-    r"^- (?:(?P<label>[^:\n]+): )?Holder: (?P<holder>[^.(\n]*?)(?P<rest>\..*| \(.*)$"
+    r"^- (?:(?P<label>[^:\n]+): )?Holder: (?P<holder>[^.(\n]*?)(?P<rest>\..*|\s*\(.*)$"
 )
 FREE = "none"
 

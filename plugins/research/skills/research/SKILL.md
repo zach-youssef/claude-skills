@@ -11,7 +11,7 @@ exactly as there. What differs is the agents (`reader`, `experimenter`), the rev
 two user checkpoints, and budgets.
 
 The knowledge base (KB) and experiments live in the research repo, `~/code/research`
-(github.com/zoey-youssef/research, private, default branch `main`). Its
+(github.com/zoey-youssef/research, public, default branch `main`). Its
 `CLAUDE.md` and `docs/` are the authority on formats: `docs/knowledge-base.md` (notes, claim ids,
 links, generated blocks, the `kb.py` CLI), `docs/intake.md` (fetching, PDF storage, reading big
 PDFs) and `docs/experiments.md` (layout, `plan.md`, `results.json`, reproducibility). This skill
@@ -19,8 +19,8 @@ summarises them for routing; where they disagree, the repo's docs win, and the d
 bug to fix here.
 
 Below, `kb.py` is the KB CLI at the repo root (`docs/knowledge-base.md`, "Tools"), run from
-the repo or worktree root. Tools the repo's `CLAUDE.md` lists as not written yet are replaced
-by following the formats by hand, as it says.
+the repo or worktree root. It and the other tools exist; if the repo's `CLAUDE.md` ever lists
+one as not written yet, follow that format by hand, as it says.
 
 ## 1. Stages and checkpoints
 
@@ -152,10 +152,12 @@ Write the brief to the task file (orchestrate §3), then spawn with its path.
 ## Brief
 - Task: read <paper: arXiv id | URL | ~/code/research/papers/<id>/paper.pdf> into kb/papers/<id>.md, status `read` (or `verified`, on a re-read where docs/knowledge-base.md "Statuses" says so).
 - Repo: /Users/zyoussef/code/research, branch paper-<id> off origin/main, worktree ~/code/.supervisor/worktrees/research/paper-<id>.
-- Focus: <what the user cares about, e.g. "the claims an O(N) NumPy implementation can test">; or "general".
+- Note id: <the id the note will get, predicted by the id rules in docs/knowledge-base.md (first author's family name, the year docs/knowledge-base.md picks from the venue, the title's most distinctive word); a suggestion the reader checks and reports on (docs/knowledge-base.md "Paper ids")>.
+- Focus: <what the user cares about, e.g. "the claims an O(N) NumPy implementation can test">; or "general". Name the claims or the topic in words, never assumption ids: a reader's assumption ids are its own and don't exist before the note does.
+- Existing notes: see `ls kb/papers` on origin/main; the reader checks its id isn't taken.
 - Related notes already in the KB: <ids from §6, or none>.
 - Existing note: <none | re-read: keep claim ids, add new ones after the last>.
-- Done when: kb.py check and kb.py index --check exit 0, every claim has a page or section reference, the note has an `## Assumptions` section and every live claim its assumption list (docs/knowledge-base.md "Assumptions"), committed, report in this file.
+- Done when: kb.py check and kb.py index --check exit 0, every claim has a page or section reference, every count or table the note quotes was recounted row by row against the paper (not copied from its prose summary), the note has an `## Assumptions` section and every live claim its assumption list (docs/knowledge-base.md "Assumptions"), committed, report in this file.
 ## Rules
 - PDFs stay in ~/code/research/papers/<id>/, never committed. Don't fetch papers beyond the ones above; list them under "Papers worth reading next".
 - Commit on the working branch only; don't push until the supervisor says the review is clean.
@@ -168,7 +170,7 @@ Write the brief to the task file (orchestrate §3), then spawn with its path.
 # research-exp-<slug>
 ## Brief
 - Mode: propose.
-- Task: propose an experiment testing <claim ids, e.g. bridson2007poisson#C1, #C3; none withdrawn>.
+- Task: propose an experiment testing <claim ids, e.g. bridson2007poisson#C1, #C3; none withdrawn>. Name claims, never assumption ids (the plan's `assumptions` are derived from the claims' lists).
 - Repo: /Users/zyoussef/code/research, branch exp-<slug> off origin/main, worktree ~/code/.supervisor/worktrees/research/exp-<slug>.
 - Constraints: <CPU only | GPU allowed (needs the slot at run time)>, budget ceiling <budget_wall_min, budget_downloads_mb>, ci_smoke <true | false>, domain repo <none | repo + what it must provide>.
 - Done when: experiments/<YYYY-MM-DD>-<slug>/plan.md is complete per docs/experiments.md (status: proposed, approved: empty), with its `assumptions` covering every assumption the tested claims use, `## Method` saying how each is met (or broken on purpose) and listing the planned correctness checks, a budget covering the run plus the supervisor's reproduction run, kb.py check and kb.py index --check exit 0, committed, report with Status: awaiting-approval.
@@ -189,6 +191,8 @@ Write the brief to the task file (orchestrate §3), then spawn with its path.
 - First commit: fill `approved: <user> <YYYY-MM-DD>` and set `status: approved` in plan.md, plus only the changes the User approval section requests and what kb.py index regenerates.
 - GPU: <not allowed | allowed only after the supervisor grants the slot; ask (SendMessage to "Supervisor", or "main" if that name doesn't resolve) first and say when done>.
 - Code review: implement and commit the code and the smoke first, then stop with `### Status: code-ready`. Run the full experiment (and take GPU time beyond the smoke) only after `## Code review clean (<HEAD sha7>)` is in this file.
+- Waiting: worker-rules' waiting rules apply; a TheaterPC run is the exception (§5).
+- Setup gotchas: `python -u` so logs aren't buffered; pin the full resolved dependency set in `requirements.txt` (`uv pip freeze`), not just the top-level packages; ale-py only in the experiment's venv; a resizer named "area" isn't necessarily cv2 `INTER_AREA`, so compare at native size (docs/experiments.md); make each correctness check able to fail (a check true by construction proves nothing).
 - Done when: results.json passes kb.py check (including its `inputs` against HEAD), results.md matches it (`## Reproduce` restating plan.md's tolerances, `## Checks` reporting the correctness checks in `src/checks/`, which run first in both modes and pass), plan.md has `status: done`, the tested notes' statuses follow the `verified` rule in docs/knowledge-base.md "Statuses", kb.py index has regenerated the backlinks, the smoke mode runs in under a minute, committed, report with Status: ready-for-review.
 ```
 
@@ -243,7 +247,8 @@ report's heading.
 or for big PDFs the page text and PNGs the reader left in `<main>/papers/<id>/pages/`. It
 doesn't generate renders itself: if they're missing, that's a finding. It checks:
 - every claim against its cited page, section, table or equation: the paper says it, with the
-  stated numbers, conditions and caveats. A claim the paper doesn't make, or makes more weakly,
+  stated numbers, conditions and caveats; every count or table recounted row by row, not taken
+  from the paper's own summary. A claim the paper doesn't make, or makes more weakly,
   is a high finding;
 - every claim line follows the grammar in `docs/knowledge-base.md` "Claims" (its reference
   holds at least a page or a section, withdrawn claims are marked as it says), and no reference

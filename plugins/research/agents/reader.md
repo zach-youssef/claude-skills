@@ -50,6 +50,8 @@ intake tool didn't already):
 - Link related notes already in the KB (`[[id]]` with a relation: `extends`, `uses`,
   `contradicts` or `related`), found with `kb.py search`;
   don't load other notes whole.
+- Recount every count or table you quote row by row against the paper, not from its prose
+  summary.
 - Keep the TL;DR and the note within the limits the docs give; the KB is searched, not read
   end to end.
 - Set `status` by `docs/knowledge-base.md` "Statuses": after a full reading, `verified` when the
